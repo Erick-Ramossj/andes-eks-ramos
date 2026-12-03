@@ -4,7 +4,7 @@ Infraestructura como código (Terraform) de una VPC y un clúster **Amazon EKS**
 (frontend Nginx · API Python/Flask · PostgreSQL), expuesta con un **ALB** (Ingress), escalado con **HPA**,
 actualizaciones sin cortes y pipeline **GitHub Actions**.
 
-- **Video (5–8 min):** [[COMPLETAR: URL del video]]
+- **Video (5–8 min):** [https://youtu.be/DtKF1BRJHms](https://youtu.be/DtKF1BRJHms)
 - **Informe PDF:** [`docs/Informe_AP7_andes-eks-ramos.pdf`](docs/Informe_AP7_andes-eks-ramos.pdf)
 - **Autor:** Erick Ramos · Región `us-east-1` · Etiquetas `Proyecto=AP7`, `Alumno=ramos-erick`
 

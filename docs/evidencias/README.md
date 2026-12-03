@@ -23,10 +23,9 @@ Guarda aquí las capturas con **estos nombres exactos** (PNG). `docs/build_infor
 | f9-pipeline.png | Ejecución verde en GitHub Actions |
 | f9-logs.png | Logs de la API en CloudWatch |
 | f9-destroy.png | Salida de `scripts/destroy.sh` |
-| f9-consola-vacia.png | Consola sin ALB / NAT / EBS |
+| f9-verify.png | Salida de scripts/verify-destroy.sh con todas las listas vacías |
 | bonus-ca.png | Pods Pending + nodo nuevo (Cluster Autoscaler) |
 | q1-rutas.png | Tabla de rutas privada con 0.0.0.0/0 → NAT |
 | q2-sin-requests.png | HPA con `<unknown>` sin requests |
 | q3-db-delete.png | Producto, borrado de `db-0` y producto intacto |
-| costo-calculadora.png | AWS Pricing Calculator |
 | q5-iam-denegado.png | Salida de `aws iam create-role` / `create-open-id-connect-provider` con AccessDenied |

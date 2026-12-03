@@ -34,6 +34,7 @@ spec:
     metadata:
       labels: { app: api }
     spec:
+      terminationGracePeriodSeconds: 45 # tiempo para que el ALB retire el pod antes de matarlo
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -67,6 +68,10 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
+          lifecycle:
+            preStop: # el ALB (target-type: ip) tarda unos segundos en retirar el pod: se evita el 502
+              exec:
+                command: ["sleep", "20"]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

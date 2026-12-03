@@ -26,6 +26,15 @@ def figura(m):
     caption, src, attrs = m.group(1), m.group(2), m.group(3) or ""
     ruta = DOCS / src
     cls = "wide" if "wide" in attrs else ""
+    if ruta.exists() and not cls:
+        try:
+            from PIL import Image
+            w, h = Image.open(ruta).size
+            # capturas anchas o de terminal: ancho completo para que se lea todo el contexto
+            if w >= 900 or w / h > 2.2:
+                cls = "full"
+        except Exception:
+            pass
     if ruta.exists():
         return f'<figure class="{cls}"><img src="{ruta.as_uri()}"><figcaption>{html.escape(caption.replace("`", ""))}</figcaption></figure>'
     faltan.append(src)
@@ -53,7 +62,7 @@ portada = f"""
   <table class="datos">
     <tr><th>Curso</th><td>{d['curso']}</td></tr>
     <tr><th>Estudiante</th><td>{d['nombre_completo']}</td></tr>
-    <tr><th>Código de estudiante</th><td>{d['codigo_estudiante']}</td></tr>
+    {('<tr><th>Código de estudiante</th><td>' + d['codigo_estudiante'] + '</td></tr>') if d['codigo_estudiante'] else ''}
     <tr><th>Docente</th><td>{d['docente']}</td></tr>
     <tr><th>Repositorio</th><td>{d['repositorio']}</td></tr>
     <tr><th>Video</th><td>{d['video']}</td></tr>
@@ -77,6 +86,8 @@ th, td { border: 1px solid #cfcfcf; padding: 3pt 5pt; text-align: left; vertical
 th { background: #f3e9e8; }
 figure { display: inline-block; vertical-align: top; width: 48.8%; margin: 4pt 0.4%; text-align: center; break-inside: avoid; }
 figure img { max-width: 100%; max-height: 5.4cm; border: 1px solid #ccc; }
+figure.full { display: block; width: 100%; margin: 5pt 0; }
+figure.full img { max-height: 8.2cm; }
 figure.wide { display: block; width: 100%; margin: 6pt 0; }
 figure.wide img { max-height: 11.5cm; border: none; }
 figcaption { font-size: 7.8pt; color: #555; margin-top: 2pt; font-style: italic; }

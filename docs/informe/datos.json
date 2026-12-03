@@ -2,11 +2,11 @@
   "curso": "Kubernetes y DevOps",
   "actividad": "S09 · AP7 — Práctica Calificada: Despliegue de Infraestructura K8s en AWS",
   "titulo": "Andes Market en Amazon EKS",
-  "nombre_completo": "Erick Ramos [[COMPLETAR: apellidos y nombres completos]]",
-  "codigo_estudiante": "[[COMPLETAR: código de estudiante]]",
+  "nombre_completo": "Erick Ramos",
+  "codigo_estudiante": "",
   "docente": "Jean Simon",
   "institucion": "Instituto Vallegrande",
-  "repositorio": "[[COMPLETAR: URL del repositorio en GitHub]]",
-  "video": "[[COMPLETAR: URL del video]]",
+  "repositorio": "https://github.com/Erick-Ramossj/andes-eks-ramos",
+  "video": "https://youtu.be/DtKF1BRJHms",
   "fecha": "Diciembre de 2026"
 }

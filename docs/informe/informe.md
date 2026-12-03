@@ -65,7 +65,7 @@ El Ingress (`ingressClassName: alb`, `scheme: internet-facing`) enruta `/` al fr
 
 ### Fase 7 · Escalado automático
 
-El HPA de la API (`k8s/base/hpa.yaml`) mantiene entre 2 y 6 réplicas con un objetivo del 60 % de CPU. La prueba de carga (`load-test/k6-api.js`) dura más de 3 minutos y golpea `/api/burn` y `/api/products`.
+El HPA de la API (`k8s/base/hpa.yaml`) mantiene entre 2 y 6 réplicas con un objetivo del 60 % de CPU sobre un request de 250m. La prueba de carga (`load-test/k6-api.js`, 3 min 40 s y hasta 60 usuarios virtuales) golpea `/api/burn` y `/api/products`. Resultado: la CPU subió a 171–189 % y el HPA pasó de 2 a 4 y a 6 réplicas en unos 30 segundos; k6 completó 26 170 peticiones con una sola fallida (0,004 %) y un p95 de 455 ms. Al terminar la carga, las réplicas bajaron de 6 a 5, 3 y finalmente 2 en unos 7 minutos.
 
 ![`kubectl get hpa -w`: subida de réplicas durante la prueba y descenso posterior](evidencias/f7-hpa.png)
 
@@ -73,7 +73,11 @@ El HPA de la API (`k8s/base/hpa.yaml`) mantiene entre 2 y 6 réplicas con un obj
 
 ### Fase 8 · Actualización sin cortes y rollback
 
-La estrategia es `RollingUpdate` con `maxUnavailable: 0` y `maxSurge: 1`. Se publicó `v1.1.0` con un cambio visible y se actualizó mientras corría un bucle de `curl` (`scripts/curl-loop.sh`). Luego se desplegó a propósito una `v1.2.0` con una etiqueta de imagen inexistente, se diagnosticó y se revirtió.
+La estrategia es `RollingUpdate` con `maxUnavailable: 0` y `maxSurge: 1`. Se publicó `v1.1.0` (la API la reporta en la cabecera `X-Api-Version` y en el campo `version` de la respuesta) y se actualizó mientras corría un bucle de `curl` (`scripts/curl-loop.sh`). Luego se desplegó a propósito una `v1.2.0` con una etiqueta de imagen inexistente, se diagnosticó y se revirtió.
+
+**Un corte detectado y corregido.** En una primera ejecución el bucle registró una única respuesta HTTP 502 durante el cambio de versión. La causa: con `target-type: ip`, el ALB tarda unos segundos en retirar de su grupo de destino un pod que ya está terminando, y en ese intervalo le sigue enviando tráfico. Se corrigió con un `preStop` de 20 segundos y `terminationGracePeriodSeconds: 45` en la API y el frontend, de modo que el pod sigue atendiendo mientras el ALB lo retira. En la ejecución que se muestra a continuación las 45 peticiones respondieron HTTP 200.
+
+![Actualización de la API a v1.1.0 con `kubectl set image`](evidencias/f8-update.png)
 
 ![Bucle de `curl` durante la actualización a v1.1.0: todas las respuestas HTTP 200](evidencias/f8-curl-loop.png)
 
@@ -83,7 +87,7 @@ La estrategia es `RollingUpdate` con `maxUnavailable: 0` y `maxSurge: 1`. Se pub
 
 ![`kubectl rollout undo` y `kubectl rollout history`](evidencias/f8-history.png)
 
-El diagnóstico: [[COMPLETAR: explicar con tus palabras qué mostró Events, por qué la actualización no cortó el servicio y qué hizo el rollback]].
+**Diagnóstico.** En `Events` el pod nuevo muestra `Failed to pull image "…/andes-api:v1.2.0": … NotFound … failed to resolve reference` y después `ErrImagePull` e `ImagePullBackOff`: el contenedor nunca arrancó porque esa etiqueta no existe en ECR. El `describe` descarta otras causas: el pod sí fue programado en un nodo (`Scheduled`) y los contenedores de inicialización sí corrieron; solo falla la descarga de la imagen de la API. La actualización no cortó el servicio porque con `maxUnavailable: 0` Kubernetes no retira ningún pod antiguo hasta que el nuevo esté `Ready`; como el nuevo nunca llegó a estarlo, los dos pods de `v1.1.0` siguieron sirviendo (`rollout status` terminó por tiempo, no por error de servicio). `rollout undo` volvió a la revisión anterior y `rollout history` muestra las revisiones; el Deployment quedó otra vez con 2 pods `Running`.
 
 ### Fase 9 · CI/CD, observabilidad y limpieza
 
@@ -95,7 +99,7 @@ El workflow `.github/workflows/deploy.yml` se ejecuta en cada push a `main`: con
 
 ![Salida de `scripts/destroy.sh` (terraform destroy y verificación)](evidencias/f9-destroy.png)
 
-![Consola de AWS sin ALB, NAT Gateway ni volúmenes EBS](evidencias/f9-consola-vacia.png)
+![Verificación posterior: sin clústeres, balanceadores, NAT Gateways, volúmenes ni IP elásticas](evidencias/f9-verify.png)
 
 ### Bonificación · Cluster Autoscaler
 
@@ -117,13 +121,17 @@ Si se elimina con el clúster activo, los pods que ya corren y el tráfico del A
 
 No. Con un objetivo de tipo `Utilization`, el HPA calcula `uso actual de CPU / request de CPU` de cada pod. Sin `requests` no existe el denominador, y el HPA reporta `<unknown>` en la columna de destinos y emite el evento `FailedGetResourceMetric: missing request for cpu`; las réplicas se quedan en el mínimo aunque haya carga. Hay un detalle: si se quita solo el `requests` pero se deja el `limits`, Kubernetes copia el límite como request, así que para la demostración hay que quitar ambos. Para escalar sin requests habría que usar un objetivo de tipo `AverageValue`, que compara el uso absoluto de CPU, o escalar por una métrica personalizada.
 
-![HPA con `<unknown>` y el evento `FailedGetResourceMetric` al quitar requests y limits](evidencias/q2-sin-requests.png)
+![Se eliminan los requests y limits del Deployment api con `kubectl patch`](evidencias/q2-patch.png)
+
+![`kubectl describe hpa api`: `missing request for cpu` y `FailedGetResourceMetric`; el HPA deja de escalar](evidencias/q2-sin-requests.png)
 
 **3. Borra el pod de la base de datos. ¿Se pierden los productos? ¿Qué objetos de Kubernetes lo evitan y cómo?**
 
 No se pierden. El pod se borró, pero el dato no vive en el pod sino en un volumen EBS. El StatefulSet crea el PVC `data-db-0` desde `volumeClaimTemplates`, y ese PVC está enlazado a un PersistentVolume respaldado por un disco EBS gp3 (aprovisionado por el StorageClass `gp3` y el EBS CSI driver). El StatefulSet recrea el pod con la misma identidad (`db-0`), de modo que vuelve a montar el mismo PVC; el Service headless mantiene el nombre DNS `db-0.db`. Los datos solo se perderían si se borra el PVC (con `reclaimPolicy: Delete`, también se borra el disco). Un volumen EBS pertenece a una sola zona de disponibilidad, por lo que el pod nuevo se programa en un nodo de esa misma zona.
 
-![Producto creado, pod `db-0` eliminado y el producto presente tras la recreación](evidencias/q3-db-delete.png)
+![Productos antes de borrar el pod, borrado de `db-0` y recreación del pod por el StatefulSet](evidencias/q3-db-delete.png)
+
+![Los mismos productos tras la recreación de `db-0`: los datos se conservaron](evidencias/q3-db-despues.png)
 
 **4. ¿Qué diferencia hay entre readinessProbe y livenessProbe? ¿Qué pasaría en tu aplicación si configuras mal cada una?**
 
@@ -141,7 +149,7 @@ Las llaves de acceso son credenciales de larga duración: si se filtran (en un r
 
 **6. ¿Cuánto costaría tu ambiente encendido 24/7 durante un mes y qué dos cambios harías para reducir ese costo?**
 
-Estimación con precios de lista de us-east-1 (730 horas por mes):
+Estimación calculada a mano con precios de lista de us-east-1 (730 horas por mes); son valores aproximados:
 
 | Componente | Cálculo | USD/mes |
 |---|---|---|
@@ -154,17 +162,18 @@ Estimación con precios de lista de us-east-1 (730 horas por mes):
 | CloudWatch (logs, Container Insights) y ECR | estimado | ≈9 |
 | **Total** | | **≈ 276** |
 
-![Estimación en AWS Pricing Calculator](evidencias/costo-calculadora.png)
-
 Dos cambios para reducirlo: **(1) apagado programado**: destruir o escalar el clúster a cero fuera del horario de uso, por ejemplo 12 horas diarias de lunes a viernes, lo que elimina cerca del 70 % del costo por hora de nodos, NAT y ALB (el plano de control se destruye junto con el clúster). **(2) Nodos Spot y un solo nodo en ambientes no productivos**: los nodos Spot cuestan hasta un 70 % menos y, con una sola réplica de nodo en desarrollo, el gasto de cómputo se reduce a la mitad. Una tercera opción es sustituir el NAT Gateway por una instancia NAT pequeña en entornos de práctica.
 
 ## 4. Problemas encontrados y cómo los resolví
 
 | Problema | Causa | Solución |
 |---|---|---|
-| [[COMPLETAR: problema 1]] | [[COMPLETAR]] | [[COMPLETAR]] |
-| [[COMPLETAR: problema 2]] | [[COMPLETAR]] | [[COMPLETAR]] |
-| [[COMPLETAR: problema 3]] | [[COMPLETAR]] | [[COMPLETAR]] |
+| El laboratorio no permite IRSA ni OIDC | `iam:CreateRole` y `iam:CreateOpenIDConnectProvider` devuelven `AccessDenied` (pregunta 5) | Clúster y nodos con el rol existente `LabRole`; los complementos usan el rol de los nodos y el pipeline usa credenciales temporales como secretos de GitHub. |
+| `terraform plan` fallaba con el módulo de EKS | El módulo consulta el rol de la sesión con `iam:GetRole`, acción denegada por una política explícita | Reemplazar el módulo por recursos nativos (`aws_eks_cluster`, `aws_eks_node_group`). |
+| Kubernetes 1.34 estaba en soporte extendido | Consultado con `aws eks describe-cluster-versions`; el soporte extendido cuesta más | Usar la versión 1.36, con soporte estándar hasta agosto de 2027. |
+| Pods de la API en `CrashLoopBackOff` | gunicorn necesita un directorio temporal y el sistema de archivos era de solo lectura (`No usable temporary directory`) | Montar un volumen `emptyDir` en `/tmp`, manteniendo `readOnlyRootFilesystem`. |
+| ECR no escaneaba las imágenes | Docker las publicaba como índice OCI con atestaciones, que el escaneo básico no analiza | Construir con `--provenance=false --sbom=false` (script y pipeline). |
+| Un HTTP 502 durante la actualización | El ALB (`target-type: ip`) tarda en retirar el pod que termina | `preStop` de 20 s y `terminationGracePeriodSeconds: 45`; segunda prueba: 45 de 45 respuestas HTTP 200. |
 
 ## 5. Costo y limpieza final
 
