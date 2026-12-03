@@ -11,11 +11,11 @@ REGISTRY="$(terraform -chdir="$ROOT/infra" output -raw ecr_registry)"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
 
 if [[ "$WHAT" == "api" || "$WHAT" == "all" ]]; then
-  docker build -t "$REGISTRY/andes-api:$VERSION" --build-arg APP_VERSION="$VERSION" "$ROOT/apps/api"
+  docker build --provenance=false --sbom=false -t "$REGISTRY/andes-api:$VERSION" --build-arg APP_VERSION="$VERSION" "$ROOT/apps/api"
   docker push "$REGISTRY/andes-api:$VERSION"
 fi
 if [[ "$WHAT" == "frontend" || "$WHAT" == "all" ]]; then
-  docker build -t "$REGISTRY/andes-frontend:$VERSION" --build-arg BUILD_VERSION="$VERSION" "$ROOT/apps/frontend"
+  docker build --provenance=false --sbom=false -t "$REGISTRY/andes-frontend:$VERSION" --build-arg BUILD_VERSION="$VERSION" "$ROOT/apps/frontend"
   docker push "$REGISTRY/andes-frontend:$VERSION"
 fi
 echo "Publicado $WHAT $VERSION en $REGISTRY"
