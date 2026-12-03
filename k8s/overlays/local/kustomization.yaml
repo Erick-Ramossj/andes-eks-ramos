@@ -1,0 +1,17 @@
+# Overlay local (minikube/kind): StorageClass por defecto del clúster, imágenes cargadas a mano, sin Ingress ALB.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: andes-api
+    newName: andes-api
+    newTag: local
+  - name: andes-frontend
+    newName: andes-frontend
+    newTag: local
+patches:
+  - target: { kind: StatefulSet, name: db }
+    patch: |-
+      - op: remove
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName

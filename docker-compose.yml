@@ -1,0 +1,40 @@
+# Prueba local rápida (sin Kubernetes): docker compose up --build
+# Tienda: http://localhost:8080   API directa: http://localhost:8000/api/products
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: andes
+      POSTGRES_PASSWORD: local-demo-only
+      POSTGRES_DB: andes
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U andes -d andes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      args:
+        APP_VERSION: v1.0.0
+    environment:
+      DB_HOST: db
+      DB_NAME: andes
+      DB_USER: andes
+      DB_PASSWORD: local-demo-only
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      args:
+        BUILD_VERSION: v1.0.0
+    depends_on:
+      - api
+    ports:
+      - "8080:8080"

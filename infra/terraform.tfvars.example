@@ -1,0 +1,6 @@
+region   = "us-east-1"
+apellido = "ramos"
+alumno   = "ramos-erick"
+
+# Opcional: alerta de presupuesto a 10 USD (puede estar bloqueado en el laboratorio)
+# budget_email = "tu-correo@ejemplo.com"

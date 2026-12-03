@@ -1,0 +1,61 @@
+name: Deploy API
+
+# Fase 9 · En cada push a main: construye la imagen de la API, la sube a ECR
+# y actualiza el Deployment.
+# LIMITACIÓN DEL LABORATORIO: no permite crear proveedores OIDC ni roles de IAM, así que
+# no se puede usar OIDC. Se usan las credenciales TEMPORALES del laboratorio guardadas
+# como secretos del repositorio (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN);
+# caducan con la sesión y se actualizan en cada sesión. En una cuenta sin esa restricción
+# se usaría aws-actions/configure-aws-credentials con role-to-assume (OIDC).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  CLUSTER_NAME: andes-eks-ramos
+  NAMESPACE: andes-prod
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Credenciales temporales del laboratorio
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login en ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Construir y publicar imagen de la API
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          TAG="sha-${GITHUB_SHA::7}"
+          docker build -t "$REGISTRY/andes-api:$TAG" --build-arg APP_VERSION="$TAG" apps/api
+          docker push "$REGISTRY/andes-api:$TAG"
+          echo "uri=$REGISTRY/andes-api:$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Configurar kubectl
+        run: aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION"
+
+      - name: Actualizar el Deployment
+        run: |
+          kubectl -n "$NAMESPACE" set image deployment/api api="${{ steps.image.outputs.uri }}"
+          kubectl -n "$NAMESPACE" rollout status deployment/api --timeout=300s
+          kubectl -n "$NAMESPACE" get pods -l app=api

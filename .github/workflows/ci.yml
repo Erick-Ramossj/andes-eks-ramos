@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform fmt + validate
+        working-directory: infra
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+      - name: Manifiestos de Kubernetes
+        run: |
+          kubectl kustomize k8s/overlays/eks > /dev/null
+          kubectl kustomize k8s/overlays/local > /dev/null
+      - name: Construir imágenes (sin publicar)
+        run: |
+          docker build -t api:ci apps/api
+          docker build -t frontend:ci apps/frontend

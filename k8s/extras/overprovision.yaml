@@ -1,0 +1,25 @@
+# Solo para demostrar el Cluster Autoscaler (bonificación): pods pausados que piden
+# mucha CPU y quedan Pending hasta que el autoscaler agrega un nodo.
+#   kubectl apply -f k8s/extras/overprovision.yaml
+#   kubectl -n andes-prod get pods -w ; kubectl get nodes -w
+#   kubectl delete -f k8s/extras/overprovision.yaml   # al terminar
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: overprovision
+  namespace: andes-prod
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: overprovision }
+  template:
+    metadata:
+      labels: { app: overprovision }
+    spec:
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.9
+          resources:
+            requests: { cpu: "800m", memory: 256Mi }
+            limits: { cpu: "800m", memory: 256Mi }

@@ -1,0 +1,60 @@
+module.vpc.aws_subnet.private[0]: Creation complete after 2s [id=subnet-01508ee215d10c08a]
+module.vpc.aws_route_table_association.private[0]: Creating...
+module.vpc.aws_route_table_association.private[1]: Creating...
+aws_eks_cluster.this: Creating...
+module.vpc.aws_route.public_internet_gateway[0]: Creation complete after 1s [id=r-rtb-08eba479d1ba01d601080289494]
+module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-07324393b8d16ea1f]
+module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-06635e8992a4a96e5]
+module.vpc.aws_default_network_acl.this[0]: Creation complete after 3s [id=acl-04462c1dac628b2ea]
+module.vpc.aws_default_security_group.this[0]: Creation complete after 3s [id=sg-049dd8efc53e06f44]
+module.vpc.aws_eip.nat[0]: Creation complete after 3s [id=eipalloc-00677ffa845e7fc9f]
+module.vpc.aws_subnet.public[0]: Creation complete after 5s [id=subnet-0d7437f4b29482d27]
+module.vpc.aws_route_table_association.public[1]: Creating...
+module.vpc.aws_route_table_association.public[0]: Creating...
+module.vpc.aws_nat_gateway.this[0]: Creating...
+module.vpc.aws_route_table_association.public[0]: Creation complete after 0s [id=rtbassoc-092c14097ed4c2e11]
+module.vpc.aws_route_table_association.public[1]: Creation complete after 1s [id=rtbassoc-0f56f1efbbc921219]
+module.vpc.aws_nat_gateway.this[0]: Creation complete after 1m46s [id=nat-0d7ddffee878e8fb6]
+module.vpc.aws_route.private_nat_gateway[0]: Creating...
+module.vpc.aws_route.private_nat_gateway[0]: Creation complete after 1s [id=r-rtb-0845170f8808f64c11080289494]
+aws_eks_cluster.this: Creation complete after 22m50s [id=andes-eks-ramos]
+aws_eks_addon.vpc_cni: Creating...
+aws_eks_addon.kube_proxy: Creating...
+aws_eks_addon.kube_proxy: Creation complete after 9s [id=andes-eks-ramos:kube-proxy]
+aws_eks_addon.vpc_cni: Creation complete after 9s [id=andes-eks-ramos:vpc-cni]
+aws_eks_node_group.default: Creating...
+aws_eks_node_group.default: Creation complete after 2m1s [id=andes-eks-ramos:default]
+aws_eks_addon.ebs_csi: Creating...
+aws_eks_addon.coredns: Creating...
+aws_eks_addon.cloudwatch_observability: Creating...
+aws_eks_addon.coredns: Creation complete after 16s [id=andes-eks-ramos:coredns]
+helm_release.metrics_server: Creating...
+helm_release.cluster_autoscaler: Creating...
+helm_release.aws_load_balancer_controller: Creating...
+aws_eks_addon.ebs_csi: Creation complete after 36s [id=andes-eks-ramos:aws-ebs-csi-driver]
+helm_release.cluster_autoscaler: Creation complete after 21s [id=cluster-autoscaler]
+aws_eks_addon.cloudwatch_observability: Creation complete after 47s [id=andes-eks-ramos:amazon-cloudwatch-observability]
+helm_release.metrics_server: Creation complete after 42s [id=metrics-server]
+helm_release.aws_load_balancer_controller: Creation complete after 40s [id=aws-load-balancer-controller]
+
+Apply complete! Resources: 34 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+cluster_name = "andes-eks-ramos"
+ecr_registry = "533267281424.dkr.ecr.us-east-1.amazonaws.com"
+ecr_repository_urls = {
+  "andes-api" = "533267281424.dkr.ecr.us-east-1.amazonaws.com/andes-api"
+  "andes-frontend" = "533267281424.dkr.ecr.us-east-1.amazonaws.com/andes-frontend"
+}
+private_subnets = [
+  "subnet-01508ee215d10c08a",
+  "subnet-0835dd8beecf36bdf",
+]
+public_subnets = [
+  "subnet-0d7437f4b29482d27",
+  "subnet-0acf9add48543e2d3",
+]
+region = "us-east-1"
+update_kubeconfig_command = "aws eks update-kubeconfig --region us-east-1 --name andes-eks-ramos"
+vpc_id = "vpc-0ae04d177caf5a5cb"

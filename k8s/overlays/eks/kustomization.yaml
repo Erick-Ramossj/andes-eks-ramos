@@ -1,0 +1,15 @@
+# Overlay de EKS: gp3, Ingress ALB e imágenes de ECR.
+# scripts/deploy.sh reemplaza ECR_REGISTRY por el registro real al aplicar.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - storageclass-gp3.yaml
+  - ingress.yaml
+images:
+  - name: andes-api
+    newName: ECR_REGISTRY/andes-api
+    newTag: v1.0.0
+  - name: andes-frontend
+    newName: ECR_REGISTRY/andes-frontend
+    newTag: v1.0.0
