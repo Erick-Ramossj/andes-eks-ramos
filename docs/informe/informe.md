@@ -85,7 +85,7 @@ La estrategia es `RollingUpdate` con `maxUnavailable: 0` y `maxSurge: 1`. Se pub
 
 ![Diagnóstico con `kubectl describe pod` (sección Events)](evidencias/f8-describe.png)
 
-![`kubectl rollout undo` y `kubectl rollout history`](evidencias/f8-history.png)
+![`kubectl rollout undo` y `kubectl rollout history`](evidencias/f8-history.png){: .tall}
 
 **Diagnóstico.** En `Events` el pod nuevo muestra `Failed to pull image "…/andes-api:v1.2.0": … NotFound … failed to resolve reference` y después `ErrImagePull` e `ImagePullBackOff`: el contenedor nunca arrancó porque esa etiqueta no existe en ECR. El `describe` descarta otras causas: el pod sí fue programado en un nodo (`Scheduled`) y los contenedores de inicialización sí corrieron; solo falla la descarga de la imagen de la API. La actualización no cortó el servicio porque con `maxUnavailable: 0` Kubernetes no retira ningún pod antiguo hasta que el nuevo esté `Ready`; como el nuevo nunca llegó a estarlo, los dos pods de `v1.1.0` siguieron sirviendo (`rollout status` terminó por tiempo, no por error de servicio). `rollout undo` volvió a la revisión anterior y `rollout history` muestra las revisiones; el Deployment quedó otra vez con 2 pods `Running`.
 
@@ -96,6 +96,8 @@ El workflow `.github/workflows/deploy.yml` se ejecuta en cada push a `main`: con
 ![Ejecución exitosa del pipeline en GitHub Actions](evidencias/f9-pipeline.png)
 
 ![Logs de la API en CloudWatch](evidencias/f9-logs.png)
+
+El ambiente se destruyó al terminar cada jornada con `scripts/destroy.sh`, que primero elimina el Ingress (ALB) y los PVC (volúmenes EBS) y después ejecuta `terraform destroy`. `scripts/verify-destroy.sh` confirma que no quedan clústeres, balanceadores, NAT Gateways, instancias, volúmenes, direcciones IP elásticas, VPC ni repositorios ECR con la etiqueta `Proyecto=AP7`. La cuenta del laboratorio contiene además recursos de otros proyectos que no pertenecen a esta práctica (por ejemplo instancias `farmagro-*`); por eso la verificación filtra por la etiqueta del proyecto y no se tocaron.
 
 ![Salida de `scripts/destroy.sh` (terraform destroy y verificación)](evidencias/f9-destroy.png)
 
@@ -174,7 +176,3 @@ Dos cambios para reducirlo: **(1) apagado programado**: destruir o escalar el cl
 | Pods de la API en `CrashLoopBackOff` | gunicorn necesita un directorio temporal y el sistema de archivos era de solo lectura (`No usable temporary directory`) | Montar un volumen `emptyDir` en `/tmp`, manteniendo `readOnlyRootFilesystem`. |
 | ECR no escaneaba las imágenes | Docker las publicaba como índice OCI con atestaciones, que el escaneo básico no analiza | Construir con `--provenance=false --sbom=false` (script y pipeline). |
 | Un HTTP 502 durante la actualización | El ALB (`target-type: ip`) tarda en retirar el pod que termina | `preStop` de 20 s y `terminationGracePeriodSeconds: 45`; segunda prueba: 45 de 45 respuestas HTTP 200. |
-
-## 5. Costo y limpieza final
-
-El ambiente se destruyó al terminar cada jornada con `scripts/destroy.sh`, que primero elimina el Ingress (ALB) y los PVC (volúmenes EBS) y después ejecuta `terraform destroy`. `scripts/verify-destroy.sh` confirma que no quedan clústeres, balanceadores, NAT Gateways, volúmenes ni direcciones IP elásticas.

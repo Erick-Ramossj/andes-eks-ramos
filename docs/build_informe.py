@@ -25,7 +25,9 @@ faltan = []
 def figura(m):
     caption, src, attrs = m.group(1), m.group(2), m.group(3) or ""
     ruta = DOCS / src
-    cls = "wide" if "wide" in attrs else ""
+    cls = "wide" if "wide" in attrs else ("tall" if "tall" in attrs else "")
+    if ruta.exists() and cls == "tall":
+        cls = "full tall"
     if ruta.exists() and not cls:
         try:
             from PIL import Image
@@ -72,24 +74,25 @@ portada = f"""
 """
 
 css = """
-@page { size: A4; margin: 17mm 16mm 17mm 16mm;
+@page { size: A4; margin: 14mm 14mm 14mm 14mm;
   @bottom-center { content: counter(page) " / " counter(pages); font-size: 8pt; color: #777; } }
 @page :first { @bottom-center { content: none; } }
 body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8.8pt; line-height: 1.38; color: #222; }
 h1 { font-size: 22pt; margin: 0 0 6pt; color: #b3261e; }
-h2 { font-size: 13pt; color: #b3261e; border-bottom: 1.5px solid #b3261e; padding-bottom: 2pt; margin: 14pt 0 6pt; break-after: avoid; }
-h3 { font-size: 10.5pt; margin: 11pt 0 3pt; color: #333; break-after: avoid; }
+h2 { font-size: 13pt; color: #b3261e; border-bottom: 1.5px solid #b3261e; padding-bottom: 2pt; margin: 11pt 0 5pt; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 8pt 0 2pt; color: #333; break-after: avoid; }
 p { margin: 3pt 0 5pt; text-align: justify; }
 code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; background: #f2f2f2; padding: 0 2pt; border-radius: 2pt; }
 table { border-collapse: collapse; width: 100%; margin: 5pt 0; font-size: 8.2pt; }
 th, td { border: 1px solid #cfcfcf; padding: 3pt 5pt; text-align: left; vertical-align: top; }
 th { background: #f3e9e8; }
 figure { display: inline-block; vertical-align: top; width: 48.8%; margin: 4pt 0.4%; text-align: center; break-inside: avoid; }
-figure img { max-width: 100%; max-height: 5.4cm; border: 1px solid #ccc; }
-figure.full { display: block; width: 100%; margin: 5pt 0; }
-figure.full img { max-height: 8.2cm; }
+figure img { max-width: 100%; max-height: 4.0cm; border: 1px solid #ccc; }
+figure.full { display: block; width: 100%; margin: 3pt 0; }
+figure.full img { max-height: 5.6cm; }
+figure.tall img { max-height: 7.0cm; }
 figure.wide { display: block; width: 100%; margin: 6pt 0; }
-figure.wide img { max-height: 11.5cm; border: none; }
+figure.wide img { max-height: 8.0cm; border: none; }
 figcaption { font-size: 7.8pt; color: #555; margin-top: 2pt; font-style: italic; }
 figure.pend div { border: 1.5px dashed #d9534f; color: #d9534f; padding: 16pt 0; background: #fff6f5; font-size: 8.5pt; }
 mark { background: #fff3a0; padding: 0 2pt; }
