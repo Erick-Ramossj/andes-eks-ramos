@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Deja la terminal lista para la demo. Uso (desde la raíz del repo, en bash):
-#   source scripts/demo-env.sh
+# Deja la terminal lista para la demo y abre una terminal bash preparada
+# (funciona igual desde fish, zsh o bash). Uso, desde la raíz del repo:
+#   bash scripts/demo-env.sh
 # Requiere las credenciales del laboratorio en ~/.aws/credentials.
+# Para salir de la terminal preparada: exit
 
 export DOCKER_CONTEXT=desktop-linux
 export AWS_DEFAULT_REGION=us-east-1
@@ -13,7 +15,7 @@ echo "Preparando terminal..."
 
 if ! WHO=$(aws sts get-caller-identity --query Arn --output text 2>/dev/null); then
   bad "Credenciales caducadas o ausentes: pega las nuevas en ~/.aws/credentials y repite."
-  return 1 2>/dev/null || exit 1
+  exit 1
 fi
 ok "Credenciales AWS válidas"
 
@@ -34,3 +36,6 @@ ok "Réplicas de la API: $REPL (para grabar deben ser 2)"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "http://$ALB/api/health" 2>/dev/null)
 [ "$CODE" = "200" ] && ok "API responde por el ALB (HTTP 200)" || bad "API no responde por el ALB (HTTP $CODE)"
 echo
+echo "Terminal lista. Variable \$ALB cargada. (Para salir de esta terminal preparada: exit)"
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 1
+exec bash --rcfile <(echo 'PS1="(demo) \W \$ "') -i
